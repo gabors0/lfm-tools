@@ -1,11 +1,16 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
+import { NeedsProPage } from "@/app/_components/needs-pro";
+import { isProRequired } from "@/lib/lastfm";
 import { getSession } from "@/lib/session";
 import { RestoreLovedTracks } from "./restore-loved-tracks";
 
 export default async function RestoreLovedPage() {
   const session = await getSession();
   if (!session) redirect("/");
+  if (await isProRequired()) {
+    return <NeedsProPage user={session.name} title="Restore loved tracks" what="Restoring loved tracks" />;
+  }
 
   return (
     <main className="mx-auto w-full max-w-3xl flex-1 px-4 py-8 sm:px-6 sm:py-12">

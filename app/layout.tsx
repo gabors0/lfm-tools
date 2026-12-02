@@ -4,7 +4,7 @@ import Link from "next/link";
 import { logout } from "@/app/actions";
 import { MobileMenu } from "@/app/_components/mobile-menu";
 import { getSession } from "@/lib/session";
-import { siteDescription, siteName, siteUrl } from "@/lib/site";
+import { githubUrl, siteDescription, siteName, siteUrl } from "@/lib/site";
 import "./globals.css";
 
 const rag = localFont({
@@ -25,7 +25,7 @@ const pages = [
 ];
 const externalLinks = [
   ["ko-fi ↗", "https://ko-fi.com/gabors0"],
-  ["github ↗", "https://github.com/gabors0/lfm-tools"],
+  ["github ↗", githubUrl],
 ];
 
 const navLink =

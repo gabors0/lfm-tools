@@ -1,11 +1,15 @@
 import { redirect } from "next/navigation";
-import { getLovedTracks, getRecentTracks } from "@/lib/lastfm";
+import { NeedsProPage } from "@/app/_components/needs-pro";
+import { getLovedTracks, getRecentTracks, isProRequired } from "@/lib/lastfm";
 import { getSession } from "@/lib/session";
 import { ExportData } from "./export-data";
 
 export default async function ExportPage() {
   const session = await getSession();
   if (!session) redirect("/");
+  if (await isProRequired()) {
+    return <NeedsProPage user={session.name} title="Export" what="Exporting your data" />;
+  }
 
   // Totals are only shown for context, so a failed lookup is not an error.
   const [scrobbles, loved] = await Promise.all([

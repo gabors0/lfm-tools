@@ -7,8 +7,11 @@ import { AlbumScrobbler } from "@/app/_components/album-scrobbler";
 import { homeHref } from "@/app/_components/home-href";
 import { ManualScrobbleForm } from "@/app/_components/manual-form";
 import { RecentScrobbles } from "@/app/_components/recent-scrobbles";
-import { primaryButton } from "@/app/_components/styles";
+import { NeedsPro } from "@/app/_components/needs-pro";
+import { primaryButton, secondaryButton } from "@/app/_components/styles";
+import { isProRequired } from "@/lib/lastfm";
 import { getSession } from "@/lib/session";
+import { proAnnouncementUrl, setupUrl } from "@/lib/site";
 
 const authErrors: Record<string, string> = {
   config: "The Last.fm environment variables are missing or invalid.",
@@ -58,7 +61,14 @@ export default async function Home({ searchParams }: HomeProps) {
   }
 
   const session = await getSession();
-  if (!session) return <LogIn authError={params.auth_error} />;
+  const proRequired = await isProRequired();
+  if (!session) {
+    return proRequired ? (
+      <LogInWithoutPro authError={params.auth_error} />
+    ) : (
+      <LogIn authError={params.auth_error} />
+    );
+  }
 
   const page = positiveInteger(params.page) ?? 1;
   const albumMode = params.mode === "album";
@@ -98,7 +108,9 @@ export default async function Home({ searchParams }: HomeProps) {
           </Tab>
         </nav>
 
-        {albumMode ? (
+        {albumMode && proRequired ? (
+          <NeedsPro what="Searching for albums" />
+        ) : albumMode ? (
           <AlbumScrobbler
             query={params.q?.trim() ?? ""}
             artist={params.artist}
@@ -115,7 +127,16 @@ export default async function Home({ searchParams }: HomeProps) {
         )}
       </section>
 
-      <RecentScrobbles user={session.name} page={page} order={order} />
+      {proRequired ? (
+        <section id="recent" aria-labelledby="recent-heading" className="scroll-mt-6">
+          <h2 id="recent-heading" className="mb-6 text-2xl font-light">
+            Recent scrobbles
+          </h2>
+          <NeedsPro what="Your scrobble history" />
+        </section>
+      ) : (
+        <RecentScrobbles user={session.name} page={page} order={order} />
+      )}
     </main>
   );
 }
@@ -150,19 +171,103 @@ function LogIn({ authError }: { authError?: string }) {
             />
             log in with last.fm
           </a>
-          <p className="text-xs text-foreground/60">
-            It&apos;s safe: you sign in on Last.fm&apos;s own website through its
-            official API, and this app never sees your password. Your session is
-            stored only in an encrypted cookie in your browser.
-          </p>
-          {authError && (
-            <p role="alert" className="text-sm text-lastfm-start">
-              {authErrors[authError] ?? authErrors.lastfm_unknown}
-            </p>
-          )}
+          <LogInDetails authError={authError} />
         </div>
       </div>
     </main>
+  );
+}
+
+/**
+ * The login screen while this site's API key has no Pro: the same composition
+ * with a third part, because running your own copy is the only way to use it all.
+ */
+function LogInWithoutPro({ authError }: { authError?: string }) {
+  const column =
+    "flex max-w-sm flex-col items-center gap-4 text-center text-balance lg:w-64 lg:items-start lg:text-left xl:w-68";
+  const separator =
+    "h-px w-24 shrink-0 bg-border lg:h-auto lg:w-px lg:-skew-x-12";
+
+  return (
+    <main className="flex flex-1 items-center justify-center px-6 py-10">
+      <div className="flex flex-col items-center gap-8 lg:flex-row lg:items-stretch lg:gap-10 xl:gap-12">
+        <div className="flex max-w-sm flex-col gap-4 text-center text-balance lg:w-64 lg:items-end lg:text-right xl:w-68">
+          <h1 className="sr-only">Last.fm Toolbox</h1>
+          <p className="text-lg text-foreground/80">
+            Random last.fm utilities <br /> I couldn&apos;t find elsewhere
+          </p>
+          <p className="text-sm text-foreground/60">
+            Last.fm{" "}
+            <a
+              href={proAnnouncementUrl}
+              target="_blank"
+              rel="noreferrer"
+              className="underline underline-offset-2 transition-colors hover:text-lastfm-start"
+            >
+              made its API part of Pro
+            </a>{" "}
+            in December 2026. I don&apos;t pay for Pro, so this site can only
+            scrobble.
+          </p>
+        </div>
+
+        <span aria-hidden="true" className={separator} />
+
+        <div className={column}>
+          <h2 className="text-lg">Run your own copy</h2>
+          <p className="text-sm text-foreground/60">
+            With an API key from a Pro account, everything works: your history,
+            loved tracks, duplicates and export.
+          </p>
+          <a
+            href={setupUrl}
+            target="_blank"
+            rel="noreferrer"
+            className={primaryButton}
+          >
+            set it up from github ↗
+          </a>
+        </div>
+
+        <span aria-hidden="true" className={separator} />
+
+        <div className={column}>
+          <h2 className="text-lg">Scrobble here</h2>
+          <p className="text-sm text-foreground/60">
+            You can still log in and scrobble tracks one at a time.
+          </p>
+          <a
+            href="/api/auth/lastfm/login"
+            className={`flex items-center gap-2 ${secondaryButton}`}
+          >
+            {/* A mask rather than an image, so it takes the button's text color. */}
+            <span
+              aria-hidden="true"
+              className="size-6 bg-current mask-[url(/lastfm-brands-solid-full.svg)] mask-contain"
+            />
+            log in with last.fm
+          </a>
+          <LogInDetails authError={authError} />
+        </div>
+      </div>
+    </main>
+  );
+}
+
+function LogInDetails({ authError }: { authError?: string }) {
+  return (
+    <>
+      <p className="text-xs text-foreground/60">
+        It&apos;s safe: you sign in on Last.fm&apos;s own website through its
+        official API, and this app never sees your password. Your session is
+        stored only in an encrypted cookie in your browser.
+      </p>
+      {authError && (
+        <p role="alert" className="text-sm text-lastfm-start">
+          {authErrors[authError] ?? authErrors.lastfm_unknown}
+        </p>
+      )}
+    </>
   );
 }
 

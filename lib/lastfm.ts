@@ -265,6 +265,63 @@ async function lastFmPost<T>(
   return parseLastFmResponse<T>(response);
 }
 
+// Since December 2026, everything except login and scrobbling returns this
+// error unless the owner of the API key has Last.fm Pro.
+const PRO_REQUIRED_ERROR = 33;
+const PRO_CHECK_MS = 60 * 60 * 1000;
+const PRO_CHECK_RETRY_MS = 60 * 1000;
+const PRO_CHECK_TIMEOUT_MS = 3000;
+
+let proCheck: { result: Promise<boolean>; expiresAt: number } | null = null;
+
+/**
+ * Whether Last.fm refuses this API key because its owner has no Pro. Remembered
+ * for an hour per server instance, since nearly every page asks.
+ */
+export function isProRequired() {
+  if (!proCheck || proCheck.expiresAt <= Date.now()) {
+    const check = { result: checkProRequired(), expiresAt: Infinity };
+    proCheck = check;
+    check.result = check.result.then(
+      (required) => {
+        check.expiresAt = Date.now() + PRO_CHECK_MS;
+        return required;
+      },
+      () => {
+        // Missing key, or Last.fm is unreachable: unknown, so ask again soon.
+        check.expiresAt = Date.now() + PRO_CHECK_RETRY_MS;
+        return false;
+      },
+    );
+  }
+
+  return proCheck.result;
+}
+
+async function checkProRequired() {
+  const searchParams = new URLSearchParams({
+    method: "chart.getTopArtists",
+    limit: "1",
+    api_key: getLastFmApiKey(),
+    format: "json",
+  });
+  // Pages wait for this, so it has a short timeout and no retries.
+  const response = await fetch(`${LASTFM_API_URL}?${searchParams}`, {
+    cache: "no-store",
+    signal: AbortSignal.timeout(PRO_CHECK_TIMEOUT_MS),
+  });
+
+  try {
+    await parseLastFmResponse<unknown>(response);
+    return false;
+  } catch (error) {
+    if (error instanceof LastFmApiError && error.code === PRO_REQUIRED_ERROR) {
+      return true;
+    }
+    throw error;
+  }
+}
+
 export async function exchangeTokenForSession(
   token: string,
 ): Promise<LastFmSession> {

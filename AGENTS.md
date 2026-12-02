@@ -62,6 +62,7 @@ Response quirks to keep in mind:
 - Oldest-first pages are computed in `getScrobblePage` by fetching the newest-first pages that contain them, because Last.fm only pages newest-first.
 
 **API limits that shape features:**
+- Without Pro on the key owner's account, Last.fm answers error 33 to everything except login and scrobbling. `isProRequired()` (`lib/lastfm.ts`) detects this at runtime; pages then render `LogInWithoutPro`, `NeedsPro` or `NeedsProPage` instead of the tool. Guard any new page that uses other API methods the same way.
 - Scrobbles can't be edited or deleted through the API. "Edit" re-scrobbles a corrected copy at the original timestamp, and delete/duplicate actions link to the user's Last.fm library page (`libraryTrackUrl`, optionally date-filtered).
 - Scrobbles older than 14 days are rejected (`timestampProblem`, `canResubmit`).
 - `track.love` can't set a date, so restore loves the oldest first.

@@ -3,6 +3,10 @@
 A small Next.js app in the spirit of Open Scrobbler, plus a few tools Last.fm
 itself does not offer.
 
+> **The hosted site can only scrobble single tracks.** Since December 2026, the
+> rest of Last.fm's API needs a key whose owner has Pro. If you have one, you can
+> [run the whole toolbox yourself](#run-it-yourself).
+
 ## Features
 
 The home page is the scrobbler, with your recent scrobbles underneath:
@@ -27,42 +31,127 @@ Last.fm's API has no way to edit or delete scrobbles. "Edit" therefore sends a
 corrected copy at the original time, and the original has to be deleted on the
 Last.fm website. The app links straight to the right library page.
 
-## First-time setup
+## Run it yourself
 
-1. Create a [Last.fm API account](https://www.last.fm/api/account/create).
-2. In that API account, set the callback URL to:
+The hosted site's API key has no Pro subscription. With your own Pro key you can
+run the whole toolbox on your computer or on Vercel.
+
+### What you need
+
+- **Last.fm Pro** on the account that owns the API key. Since December 1, 2026,
+  Last.fm [requires it](https://support.last.fm/t/api-keys-will-require-pro-from-1st-december/121030)
+  both for creating a key and for everything except
+  [login and scrobbling](https://support.last.fm/t/api-update-pro-will-not-be-required-to-use-scrobbling-methods/121188).
+  You can subscribe at [last.fm/pro](https://www.last.fm/pro). Only the key's
+  owner needs Pro; anyone else who logs in to your copy does not.
+- **[Git](https://git-scm.com)**, **[Bun](https://bun.com)** and
+  **[Node.js](https://nodejs.org)** 20.9 or newer.
+
+Pro covers personal, non-commercial use. For anything else, Last.fm asks you to
+request a licence from them.
+
+### 1. Get an API key
+
+If you already have a key, keep it: Last.fm says it gets full access again once
+its owner subscribes. Your keys are listed at
+[last.fm/api/accounts](https://www.last.fm/api/accounts).
+
+Otherwise, [create an API account](https://www.last.fm/api/account/create). The
+name and description can be anything. Set the callback URL to:
+
+```text
+http://localhost:3000/api/auth/lastfm/callback
+```
+
+Last.fm then shows an **API key** and a **shared secret**. You need both.
+
+### 2. Get the code
+
+```bash
+git clone https://github.com/gabors0/lfm-tools.git
+cd lfm-tools
+bun install
+```
+
+### 3. Add your key
+
+Copy the example environment file:
+
+```bash
+cp .env.example .env.local
+```
+
+Generate a random cookie secret:
+
+```bash
+openssl rand -base64 32
+```
+
+Then replace all three values in `.env.local`:
+
+| Variable             | Value                                                                     |
+| -------------------- | ------------------------------------------------------------------------- |
+| `LASTFM_API_KEY`     | Your API key                                                              |
+| `LASTFM_API_SECRET`  | Your shared secret                                                        |
+| `AUTH_COOKIE_SECRET` | The random secret from above, at least 32 characters. It encrypts logins. |
+
+Do not prefix these names with `NEXT_PUBLIC_`: all three values must stay on the
+server. `.env.local` is ignored by Git.
+
+### 4. Start it
+
+```bash
+bun dev
+```
+
+Open [http://localhost:3000](http://localhost:3000), click **log in with last.fm**
+and approve the app. Last.fm sends you back logged in, for 30 days. Use
+`localhost` rather than `127.0.0.1`, or the login cookie is missing when you return.
+
+For a faster production build, use this instead of `bun dev`:
+
+```bash
+bun run build
+bun run start
+```
+
+A production build only sets its cookies over HTTPS. Browsers such as Chrome and
+Firefox make an exception for `localhost`; if logging in fails in Safari, use
+`bun dev`.
+
+### Deploy to Vercel (optional)
+
+1. Fork this repository and [import the fork](https://vercel.com/new) into Vercel.
+   The default build settings work.
+2. Add `LASTFM_API_KEY`, `LASTFM_API_SECRET` and `AUTH_COOKIE_SECRET` as
+   environment variables, then deploy. Redeploy if you change them later.
+3. In your Last.fm API account, change the callback URL to your own domain:
 
    ```text
-   http://localhost:3000/api/auth/lastfm/callback
+   https://your-domain.example/api/auth/lastfm/callback
    ```
 
-   For a deployed app, replace the origin with your real HTTPS domain and update
-   the callback in Last.fm too.
+Running `bun run start` behind your own reverse proxy does not work without code
+changes: the login routes build their redirects from the address the server
+listens on, so they send the browser to `localhost` instead of your domain.
 
-3. Copy the example environment file:
+### Troubleshooting
 
-   ```bash
-   cp .env.example .env.local
-   ```
-
-4. Put your Last.fm **API key** and **shared secret** in `.env.local`. Generate
-   the cookie-encryption secret with:
-
-   ```bash
-   openssl rand -base64 32
-   ```
-
-   Do not prefix these names with `NEXT_PUBLIC_`: all three values must stay on
-   the server. `.env.local` is ignored by Git.
-
-5. Start the app and open [http://localhost:3000](http://localhost:3000):
-
-   ```bash
-   bun dev
-   ```
-
-Click **Log in with Last.fm**, approve the app on Last.fm, and Last.fm will send
-the browser back to the callback route.
+- **The login screen says "Run your own copy"**, or tools say they **need a
+  Last.fm Pro API key**: the owner of your key has no active Pro subscription. The
+  app checks about once an hour, so after subscribing, restart it (or redeploy) to
+  unlock everything at once.
+- **"The Last.fm environment variables are missing or invalid"**: `LASTFM_API_KEY`
+  is not set. Check the name in `.env.local`, then restart.
+- **"Last.fm rejected the API key"**: check `LASTFM_API_KEY`.
+- **"Last.fm rejected the API signature"**: check `LASTFM_API_SECRET`.
+- **"The server could not save the login"**: `AUTH_COOKIE_SECRET` is missing or
+  shorter than 32 characters, or `LASTFM_API_SECRET` is missing. The terminal
+  shows the details.
+- **"The login cookie was missing"**: you started on one host and came back on
+  another. Open the app at the same host as in its callback URL.
+- **Everyone is logged out after a change**: changing `AUTH_COOKIE_SECRET` makes
+  existing logins unreadable. Log in again.
 
 ## What the backend is doing
 

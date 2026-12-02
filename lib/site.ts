@@ -1,4 +1,9 @@
 export const siteName = "Last.fm Toolbox";
+export const githubUrl = "https://github.com/gabors0/lfm-tools";
+// The README section on running your own copy.
+export const setupUrl = `${githubUrl}#run-it-yourself`;
+export const proAnnouncementUrl =
+  "https://support.last.fm/t/api-keys-will-require-pro-from-1st-december/121030";
 export const siteDescription =
   "Free Last.fm tools: scrobble tracks and albums manually, browse and sort your scrobble history, find duplicate scrobbles, export your history, and clear or restore loved tracks.";
 

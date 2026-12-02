@@ -2,9 +2,11 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { ApiError } from "@/app/_components/api-error";
 import { LoveButton } from "@/app/_components/love-button";
+import { NeedsProPage } from "@/app/_components/needs-pro";
 import { smallPrimaryButton } from "@/app/_components/styles";
 import {
   getLovedTracks,
+  isProRequired,
   LastFmApiError,
   type LovedTracksResponse,
 } from "@/lib/lastfm";
@@ -17,6 +19,9 @@ type LovedPageProps = {
 export default async function LovedPage({ searchParams }: LovedPageProps) {
   const session = await getSession();
   if (!session) redirect("/");
+  if (await isProRequired()) {
+    return <NeedsProPage user={session.name} title="Loved tracks" what="Managing your loved tracks" />;
+  }
 
   const requestedPage = Number((await searchParams).page);
   const page =
