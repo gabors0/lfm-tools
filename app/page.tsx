@@ -184,14 +184,14 @@ function LogIn({ authError }: { authError?: string }) {
  */
 function LogInWithoutPro({ authError }: { authError?: string }) {
   const column =
-    "flex max-w-sm flex-col items-center gap-4 text-center text-balance lg:w-64 lg:items-start lg:text-left xl:w-68";
+    "flex max-w-sm flex-col items-center justify-center gap-4 text-center text-balance lg:w-64 lg:items-start lg:text-left xl:w-68";
   const separator =
     "h-px w-24 shrink-0 bg-border lg:h-auto lg:w-px lg:-skew-x-12";
 
   return (
     <main className="flex flex-1 items-center justify-center px-6 py-10">
       <div className="flex flex-col items-center gap-8 lg:flex-row lg:items-stretch lg:gap-10 xl:gap-12">
-        <div className="flex max-w-sm flex-col gap-4 text-center text-balance lg:w-64 lg:items-end lg:text-right xl:w-68">
+        <div className="flex max-w-sm flex-col justify-center gap-4 text-center text-balance lg:w-64 lg:items-end lg:text-right xl:w-68">
           <h1 className="sr-only">Last.fm Toolbox</h1>
           <p className="text-lg text-foreground/80">
             Random last.fm utilities <br /> I couldn&apos;t find elsewhere
